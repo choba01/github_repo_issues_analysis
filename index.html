@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<title>Issues Analyzer</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<style>
+		:root {
+			color-scheme: light dark;
+		}
+
+		/* Color tokens */
+		:root {
+			--bg: #0f172a;
+			/* slate-900 */
+			--panel: #111827;
+			/* gray-900 */
+			--panel-2: #0b1220;
+			/* deep */
+			--text: #e5e7eb;
+			/* gray-200 */
+			--muted: #9ca3af;
+			/* gray-400 */
+			--border: #1f2937;
+			/* gray-800 */
+			--accent: #3b82f6;
+			/* blue-500 */
+			--accent-2: #60a5fa;
+			/* blue-400 */
+			--code: #0b1220;
+			--ok: #22c55e;
+			--warn: #f59e0b;
+			--err: #ef4444;
+			--shadow: 0 10px 30px rgba(0, 0, 0, .35);
+		}
+
+		@media (prefers-color-scheme: light) {
+			:root {
+				--bg: #f7fafc;
+				--panel: #ffffff;
+				--panel-2: #f8fafc;
+				--text: #0f172a;
+				--muted: #6b7280;
+				--border: #e5e7eb;
+				--accent: #2563eb;
+				--accent-2: #3b82f6;
+				--code: #0b1220;
+				--shadow: 0 8px 24px rgba(2, 6, 23, .08);
+			}
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			margin: 0;
+			padding: 32px 20px 56px;
+			font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, Apple Color Emoji, Segoe UI Emoji;
+			background: radial-gradient(1200px 800px at 20% -10%, rgba(59, 130, 246, .18), transparent 60%),
+				radial-gradient(900px 600px at 120% 10%, rgba(37, 99, 235, .12), transparent 50%),
+				var(--bg);
+			color: var(--text);
+			min-height: 100svh;
+		}
+
+		.container {
+			max-width: 1000px;
+			margin: 0 auto;
+		}
+
+		header {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			margin-bottom: 22px;
+			animation: fadeIn .6s ease both;
+		}
+
+		.logo {
+			width: 40px;
+			height: 40px;
+			border-radius: 10px;
+			background: linear-gradient(135deg, var(--accent), var(--accent-2));
+			box-shadow: var(--shadow);
+		}
+
+		h1 {
+			font-size: 1.25rem;
+			margin: 0;
+			letter-spacing: .2px;
+		}
+
+		.subtitle {
+			color: var(--muted);
+			font-size: .95rem;
+		}
+
+		.panel {
+			background: linear-gradient(180deg, var(--panel), var(--panel-2));
+			border: 1px solid var(--border);
+			border-radius: 14px;
+			padding: 18px;
+			box-shadow: var(--shadow);
+			animation: riseIn .5s ease both;
+		}
+
+		.row {
+			display: grid;
+			grid-template-columns: 1fr 260px;
+			gap: 18px;
+		}
+
+		@media (max-width: 860px) {
+			.row {
+				grid-template-columns: 1fr;
+			}
+		}
+
+		label {
+			display: block;
+			margin: 6px 0 8px;
+			font-weight: 600;
+		}
+
+		textarea,
+		select,
+		input[type=text] {
+			width: 100%;
+			padding: 12px 14px;
+			font: inherit;
+			color: var(--text);
+			background: rgba(255, 255, 255, .03);
+			border: 1px solid var(--border);
+			border-radius: 10px;
+			outline: none;
+			transition: border-color .2s, box-shadow .2s, transform .05s;
+		}
+
+		textarea:focus,
+		select:focus,
+		input[type=text]:focus {
+			border-color: var(--accent);
+			box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+		}
+
+		textarea {
+			resize: vertical;
+			min-height: 160px;
+		}
+
+		.muted {
+			color: var(--muted);
+			font-size: .92rem;
+		}
+
+		.btn {
+			width: 100%;
+			padding: 12px 16px;
+			font-weight: 600;
+			color: white;
+			background: linear-gradient(135deg, var(--accent), var(--accent-2));
+			border: none;
+			border-radius: 10px;
+			cursor: pointer;
+			box-shadow: var(--shadow);
+			transform: translateY(0);
+			transition: transform .08s ease, filter .2s ease;
+		}
+
+		.btn:hover {
+			filter: brightness(1.06);
+		}
+
+		.btn:active {
+			transform: translateY(1px) scale(.995);
+		}
+
+		.output-wrap {
+			margin-top: 20px;
+		}
+
+		.output-header {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			margin-bottom: 10px;
+		}
+
+		.dot {
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			background: var(--muted);
+			box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+			transition: background .2s;
+		}
+
+		.dot.ok {
+			background: var(--ok);
+		}
+
+		.dot.warn {
+			background: var(--warn);
+		}
+
+		.dot.err {
+			background: var(--err);
+		}
+
+		pre {
+			white-space: pre-wrap;
+			background: rgba(255, 255, 255, .03);
+			border: 1px solid var(--border);
+			padding: 16px;
+			border-radius: 12px;
+			line-height: 1.5;
+			overflow: auto;
+			max-height: 60vh;
+			animation: fadeIn .25s ease both;
+		}
+
+		/* Loading spinner */
+		.spinner {
+			display: inline-block;
+			width: 16px;
+			height: 16px;
+			border: 2px solid color-mix(in oklab, var(--accent) 45%, transparent);
+			border-top-color: transparent;
+			border-radius: 50%;
+			animation: spin .9s linear infinite;
+			vertical-align: -2px;
+			margin-right: 6px;
+		}
+
+		/* Micro-interactions */
+		@keyframes spin {
+			to {
+				transform: rotate(360deg);
+			}
+		}
+
+		@keyframes fadeIn {
+			from {
+				opacity: 0;
+				transform: translateY(6px)
+			}
+
+			to {
+				opacity: 1;
+				transform: none
+			}
+		}
+
+		@keyframes riseIn {
+			from {
+				opacity: 0;
+				transform: translateY(10px)
+			}
+
+			to {
+				opacity: 1;
+				transform: none
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<div class="container">
+		<header>
+			<div class="logo" aria-hidden="true"></div>
+			<div>
+				<h1>GitHub Issues Analyzer</h1>
+				<div class="subtitle">Minimal web UI for your CLI analyzer</div>
+			</div>
+		</header>
+
+		<div class="panel">
+			<div class="row">
+				<div>
+					<label for="prompt">Prompt</label>
+					<textarea id="prompt" placeholder="e.g. analyze memgraph/memgraph top 3"></textarea>
+				</div>
+
+				<div>
+					<label for="provider">LLM Provider</label>
+					<select id="provider">
+						<option value="perplexity">Perplexity</option>
+						<option value="openai">OpenAI</option>
+					</select>
+					<div class="muted" style="margin-top:8px;">
+						Requires PERPLEXITY_API_KEY or OPENAI_API_KEY in server .env
+					</div>
+					<button id="run" class="btn" style="margin-top:14px;">Run Analysis</button>
+				</div>
+			</div>
+
+			<div class="output-wrap">
+				<div class="output-header">
+					<div id="status-dot" class="dot" aria-hidden="true"></div>
+					<strong>Output</strong>
+					<span id="status-label" class="muted">Waiting for request…</span>
+				</div>
+				<pre id="out"></pre>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		const runBtn = document.getElementById('run');
+		const out = document.getElementById('out');
+		const statusDot = document.getElementById('status-dot');
+		const statusLabel = document.getElementById('status-label');
+
+		function setStatus(state, text) {
+			statusDot.className = 'dot ' + (state || '');
+			statusLabel.textContent = text || '';
+		}
+
+		async function run() {
+			const provider = document.getElementById('provider').value;
+			const prompt = document.getElementById('prompt').value.trim();
+
+			if (!prompt) {
+				setStatus('warn', 'Please enter a prompt.');
+				out.textContent = '';
+				return;
+			}
+
+			runBtn.disabled = true;
+			const original = runBtn.textContent;
+			runBtn.textContent = 'Running…';
+			setStatus('', 'Processing…');
+			out.innerHTML = '<span class="spinner"></span>Running…';
+
+			try {
+				const r = await fetch('/api/query', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ provider, prompt }),
+				});
+
+				const data = await r.json();
+				if (!r.ok) throw new Error(data.detail || r.statusText);
+
+				setStatus('ok', 'Done.');
+				out.textContent = data.result || '';
+			} catch (e) {
+				setStatus('err', e.message || 'Request failed.');
+				out.textContent = 'Error: ' + e.message;
+			} finally {
+				runBtn.disabled = false;
+				runBtn.textContent = original;
+			}
+		}
+
+		runBtn.addEventListener('click', run);
+		document.getElementById('prompt').addEventListener('keydown', (e) => {
+			if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') run();
+		});
+	</script>
+</body>
+
+</html>
